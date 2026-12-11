@@ -15,6 +15,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, time, timedelta
 
 from app.core.clock import to_ist
+from app.indicators.wilder import series
 from app.strategy.config import StrategyConfig
 
 PASS, FAIL, WAIT, SKIP = "PASS", "FAIL", "WAIT", "SKIP"
@@ -234,6 +235,38 @@ def atr_filter(bars: list[Bar], direction: int, cfg: StrategyConfig) -> GateResu
     return GateResult(FAIL if status == "EXHAUSTED" else PASS, [msg], m)
 
 
+def daily_bars(bars: list[Bar]) -> list[tuple]:
+    """Daily (IST date, high, low, close) built from intraday candles, ascending."""
+    out: list[list] = []
+    for b in bars:
+        d = to_ist(b.ts).date()
+        if out and out[-1][0] == d:
+            out[-1][1], out[-1][2], out[-1][3] = max(out[-1][1], b.high), min(out[-1][2], b.low), b.close
+        else:
+            out.append([d, b.high, b.low, b.close])
+    return [tuple(x) for x in out]
+
+
+def daily_atr(days: list[tuple], period: int) -> float | None:
+    """Wilder ATR of the given daily (date, high, low, close) rows; None until period + 1 days exist."""
+    if len(days) < period + 1:
+        return None
+    st = series([d[1] for d in days], [d[2] for d in days], [d[3] for d in days], period)
+    return st[-1].atr
+
+
+def day_range(bars5: list[Bar], d_atr: float | None, cfg: StrategyConfig) -> dict:
+    """#8: today's high − low so far (completed 5m candles) as % of the daily ATR. Warning only."""
+    if not bars5 or not d_atr:
+        return {"day_range_pct": None}
+    day = to_ist(bars5[-1].ts).date()
+    today = [b for b in bars5 if to_ist(b.ts).date() == day]
+    hi, lo = max(b.high for b in today), min(b.low for b in today)
+    pct = (hi - lo) / d_atr * 100
+    return {"day_high": _f(hi), "day_low": _f(lo), "day_range": _f(hi - lo), "daily_atr": _f(d_atr),
+            "day_range_pct": _f(pct, 1), "day_range_high": pct >= cfg.atr.day_range_highlight_pct}
+
+
 def vix_filter(v: VixSnapshot | None, cfg: StrategyConfig) -> GateResult:
     c = cfg.vix
     if not c.enabled:
@@ -274,8 +307,9 @@ def _hhmm(s: str) -> time:
 
 
 def evaluate(symbol: str, bars5: list[Bar], bars15: list[Bar], atr_bars: list[Bar], vix: VixSnapshot | None,
-             cfg: StrategyConfig, stale: dict[str, str] | None = None) -> StrategyResult:
-    """bars5/bars15: completed candles ascending; atr_bars: candles of the ATR timeframe carrying the ATR period."""
+             cfg: StrategyConfig, stale: dict[str, str] | None = None, d_atr: float | None = None) -> StrategyResult:
+    """bars5/bars15: completed candles ascending; atr_bars: candles of the ATR timeframe carrying the ATR period;
+    d_atr: daily ATR of the previous completed days (for the #8 day-range warning)."""
     last = bars5[-1] if bars5 else None
     snap = {"adx5": _f(last.adx) if last else None, "pdi5": _f(last.pdi) if last else None,
             "mdi5": _f(last.mdi) if last else None, "close": last.close if last else None}
@@ -293,8 +327,15 @@ def evaluate(symbol: str, bars5: list[Bar], bars15: list[Bar], atr_bars: list[Ba
     lead = d or _dir_of(last.pdi, last.mdi)
     g2 = gate2(bars15, d, cfg)
     ga = atr_filter(atr_bars, lead, cfg)
+    dr = day_range(bars5, d_atr, cfg)
+    ga.metrics.update(dr)
+    if dr["day_range_pct"] is not None:
+        ga.reasons.append(f"Day range {dr['day_range']:.1f} pts = {dr['day_range_pct']:.0f}% of daily ATR "
+                          f"{dr['daily_atr']:.1f} ({'≥' if dr['day_range_high'] else '<'} "
+                          f"{cfg.atr.day_range_highlight_pct:g}%, warning only)")
     gv = vix_filter(vix, cfg)
     snap.update({"atr": ga.metrics.get("atr"), "atr_status": ga.metrics.get("atr_status"),
+                 "day_range_pct": ga.metrics.get("day_range_pct"),
                  "vix": gv.metrics.get("vix"), "vix_change_pct": gv.metrics.get("change_pct")})
     res = StrategyResult(symbol, last.ts, "WATCHING", "NO_SIGNAL", _dname(d) if d else None, "", g1, g2, ga, gv,
                          snapshot=snap)

@@ -25,6 +25,9 @@ export function SignalCard({ s, onOpen }: { s: Setup; onOpen?: () => void }) {
         <dt className="text-ink-faint">5M ADX</dt><dd className="num text-right">{n(bo.adx_at)} <span className="text-good">↑</span></dd>
         <dt className="text-ink-faint">15M ADX</dt><dd className="num text-right">{n(g2.adx)} <span className={(g2.slope ?? 0) > 0 ? "text-good" : "text-bad"}>{(g2.slope ?? 0) > 0 ? "↑" : "↓"}</span></dd>
         <dt className="text-ink-faint">ATR</dt><dd className="text-right">{atr.atr_status ?? "—"} <span className="num text-ink-faint">({n(atr.ratio, 2)}×)</span></dd>
+        {atr.day_range_pct != null && (<>
+          <dt className="text-ink-faint">DAY RANGE USED</dt><dd className={`num text-right ${atr.day_range_high ? "text-warn" : ""}`}>{n(atr.day_range_pct, 0)}% <span className="text-ink-faint">({n(atr.day_range, 0)} / {n(atr.daily_atr, 0)})</span></dd>
+        </>)}
         <dt className="text-ink-faint">INDIA VIX</dt><dd className="num text-right">{n(vix.vix, 2)}</dd>
         <dt className="text-ink-faint">DIRECTION</dt><dd className="text-right"><Dir d={s.direction} /></dd>
         <dt className="text-ink-faint">SIGNAL TIME</dt><dd className="num text-right">{timeIST(s.signal_ts)}</dd>

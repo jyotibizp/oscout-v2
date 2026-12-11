@@ -222,7 +222,16 @@ def _atr(res: StrategyResult, cfg: StrategyConfig) -> dict:
         tail = (f"{room:.0f} pts of room before exhausted ({c.exhaustion_multiple:g}×)." if room > 0
                 else f"exhausted; needs to cool below {c.exhaustion_multiple:g}×.")
     return {"gate": "ATR", "status": res.atr.status,
-            "text": f"Move {move:.0f} pts = {ratio:.2f}× ATR {atr:.1f} ({m.get('atr_status')}); {tail}"}
+            "text": f"Move {move:.0f} pts = {ratio:.2f}× ATR {atr:.1f} ({m.get('atr_status')}); {tail}{_day_range(m, c)}"}
+
+
+def _day_range(m: dict, c) -> str:
+    """#8 day range used, appended to the ATR line (warning only)."""
+    pct = m.get("day_range_pct")
+    if pct is None:
+        return ""
+    flag = f" (≥ {c.day_range_highlight_pct:g}%, late in the day's move; warning only)" if m.get("day_range_high") else ""
+    return f" Day range {m['day_range']:.0f} pts = {pct:.0f}% of daily ATR {m['daily_atr']:.0f}{flag}."
 
 
 def _vix(res: StrategyResult, cfg: StrategyConfig) -> dict:

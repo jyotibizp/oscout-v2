@@ -2,7 +2,7 @@
 
 One row per item; groomed items get a spec in [docs/program/backlog/](docs/program/backlog/).
 
-Build order (2 Nov 2026): #19 → #11 → #15 → #2 → **#1 (next)** → #8 → #16 → #18 → #17 → #3–#6 → #12. Sprints: [01-roadmap.md](docs/product/01-roadmap.md).
+Build order (2 Nov 2026): #19 → #11 → #15 → #2 → #1 → #8 → **#16 (next)** → #18 → #17 → #3–#6 → #12. Sprints: [01-roadmap.md](docs/product/01-roadmap.md).
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
@@ -13,7 +13,7 @@ Build order (2 Nov 2026): #19 → #11 → #15 → #2 → **#1 (next)** → #8 �
 | 5 | Leading indicator: range contraction | Backlog | NR7, inside bars, falling ATR: price-only compression hints for the pre-alert (#3). |
 | 6 | Leading indicator: direction hints | Backlog | 5m DI crossover, RSI 50 cross, MACD histogram turn: early CE/PE side for the pre-alert (#3). |
 | 7 | Leading indicator: option-chain data | Backlog | OI build-up by strike and PCR. Needs option-chain snapshots (Phase 2). |
-| 8 | Daily ATR "day range used" warning | Backlog | Show today's range so far as % of the 14-day daily ATR beside the 5m ATR warning (card + commentary); warning only. Decide on a blocking rule once there is more data (60-day backfill: only 3 of 47 signals came above 80%). |
+| 8 | Daily ATR "day range used" warning | Built (11 Dec 2026), deploy pending | Today's high − low as % of 14-day daily ATR (Wilder, previous days, from 5m candles) on the signal card, dashboard and commentary; ≥ 80 % highlighted; warning only. Spec: [08-day-range-used.md](docs/program/backlog/08-day-range-used.md). |
 | 9 | Trade journal on each signal | Folded into #18 | Record my decision per signal: taken / skipped, actual entry and exit, reason. Compare discretionary results with the system's after a few weeks (feeds Phase 3 shadow tracking). |
 | 10 | Trailing stop | Built, off (13 Oct 2026) | `exit.breakeven_at_r`, `exit.trail_after_r`, `exit.trail_atr_multiple` (0 = off). Replay Jan 2025–Oct 2026, 376 trades, costs NIFTY 1 / SENSEX 3 pts: baseline +0.014R avg; breakeven at 1R and trail 2×ATR after 1R/1.5R ≈ same (±0.001R); breakeven at 0.5R +0.006R; trail 1.5×ATR after 1R +0.006R. 1R = 3×ATR, so the ADX exit closes most trades before a trail engages. Keep off. |
 | 11 | Chart tab on each index card | Done (2 Nov 2026) | Signal / Chart tabs per card, maximize to full screen. Port v1 `CandleChart.tsx` (lightweight-charts) + TradingView widget button in the maximized view. Spec: [11-chart-tab.md](docs/program/backlog/11-chart-tab.md). |

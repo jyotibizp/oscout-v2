@@ -77,6 +77,11 @@ class AtrSettings(_Group):
     warning_multiple: float = Field(2.5, ge=0.5, le=20, title="Warning Multiple", description="Move / ATR at or above this = WARNING.")
     exhaustion_multiple: float = Field(3.5, ge=0.5, le=20, title="Exhaustion Multiple",
                                        description="Move / ATR at or above this = EXHAUSTED (no new entry).")
+    day_atr_period: int = Field(14, ge=2, le=50, title="Daily ATR Period",
+                                description="Wilder ATR on daily candles (built from 5m), previous completed days only.")
+    day_range_highlight_pct: float = Field(80.0, ge=10, le=300, title="Day Range Highlight %",
+                                           description="Today's high − low as % of daily ATR at or above this is "
+                                                       "highlighted. Warning only, never blocks.")
 
     @model_validator(mode="after")
     def _order(self):
