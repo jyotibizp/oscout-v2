@@ -161,7 +161,7 @@ export default function Chat() {
         <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="flex gap-2">
           <input className="input flex-1 !py-2" placeholder='Ask: "nifty", "history yesterday", "trades this week", "why", "health" or /' value={text}
             onChange={(e) => setText(e.target.value)} aria-label="Ask" />
-          <button className="btn-primary !px-3" type="submit" aria-label="Ask" title="Ask (Enter)">
+          <button className="btn-primary !px-3" type="submit" aria-label="Send" title="Send (Enter)">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7z" />
             </svg>
