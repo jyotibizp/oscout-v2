@@ -30,7 +30,7 @@ test("live strip shows every index, BANKNIFTY greyed as TEST; no sidebar", async
 test("typed ask renders an inline answer with open full link, and is kept in this browser", async () => {
   view();
   fireEvent.change(screen.getByLabelText("Ask"), { target: { value: "health" } });
-  fireEvent.click(screen.getByText("Ask"));
+  fireEvent.click(screen.getByRole("button", { name: "Ask" }));
   expect(await screen.findByText("NIFTY 5m")).toBeInTheDocument();
   expect(screen.getByText("open full ↗")).toHaveAttribute("href", "/data-health");
   expect(JSON.parse(localStorage.getItem("oscout.chatFeed")!)).toHaveLength(2);
@@ -39,7 +39,7 @@ test("typed ask renders an inline answer with open full link, and is kept in thi
 test("unknown ask answers Try: with chips; viewer gets no Scan now", async () => {
   view();
   fireEvent.change(screen.getByLabelText("Ask"), { target: { value: "weather?" } });
-  fireEvent.click(screen.getByText("Ask"));
+  fireEvent.click(screen.getByRole("button", { name: "Ask" }));
   expect(await screen.findByText("Try:")).toBeInTheDocument();
   expect(screen.queryByText("Scan now")).toBeNull();
 });
