@@ -1,6 +1,6 @@
 # #8 Daily ATR "day range used" warning
 
-Status: Built (11 Dec 2026) · Index: [BACKLOG.md](../../../BACKLOG.md)
+Status: Live (11 Dec 2026, cd92749) · Index: [BACKLOG.md](../../../BACKLOG.md)
 
 **Why:** the 5m ATR warning sees only the last 12 candles; this shows how much of a normal day's move is already spent.
 
