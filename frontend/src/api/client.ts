@@ -59,7 +59,16 @@ export interface HistoryResult { symbol: string; status: "LOADED" | "UP_TO_DATE"
 export interface PerfRange { date_from?: string; date_to?: string }
 export interface ReplayResult { breakouts: number; signals: number; blocked: number; skipped: number }
 export interface ScanRun { id: number; trigger: string; candle_ts: string | null; started_at: string; finished_at: string | null; status: string; config_version: string; summary: any }
+export interface OptionLeg {
+  option_symbol: string; option_type: "CE" | "PE"; strike: number; expiry: string; dte: number; tradingsymbol: string | null;
+  source: "LIVE" | "MODELLED"; iv: number; delta: number; lot_size: number; cost: number; status: string; entry_ts: string;
+  underlying_entry: number; entry_premium: number; stop_premium: number | null; target_premium: number | null; exit_ts: string | null;
+  underlying_exit: number | null; exit_premium: number | null; exit_source: string | null; pnl_points: number | null;
+  pnl_rupees: number | null; option_r: number | null;
+}
+export interface OptionStats { trades: number; wins?: number; losses?: number; win_rate?: number; expectancy_r?: number | null; net_r?: number | null; expectancy_points?: number; avg_rupees_per_lot?: number; net_rupees_per_lot?: number; avg_entry_premium?: number; avg_capital_per_lot?: number; live?: number; modelled?: number; by_option_symbol?: Record<string, number> }
 export interface Trade {
+  option?: OptionLeg | null;
   id: number; setup_id: number; symbol: string; direction: string; status: string; entry_ts: string; entry_price: number;
   exit_ts: string | null; exit_price: number | null; exit_reason: string | null; risk_points: number | null; pnl_points: number | null;
   pnl_pct: number | null; r_multiple: number | null; holding_minutes: number | null; config_version: string;
@@ -75,7 +84,7 @@ export interface Setup {
   id: number; symbol: string; direction: "CALL" | "PUT"; state: string; breakout_ts: string; detected_at: string; config_version: string;
   breakout: Record<string, any>; signal_ts: string | null; entry_price: number | null; entry_atr: number | null; stop_price: number | null;
   target_price: number | null; signal_context: Record<string, any> | null; peak_adx: number | null; exit_ts: string | null;
-  exit_price: number | null; exit_reason: string | null; closed_reason: string | null; trade: Trade | null; testing?: boolean; late?: boolean; events?: SignalEvent[]; scans?: ScanResult[]; tracking?: Tracking | null;
+  exit_price: number | null; exit_reason: string | null; closed_reason: string | null; trade: Trade | null; option?: OptionLeg | null; testing?: boolean; late?: boolean; events?: SignalEvent[]; scans?: ScanResult[]; tracking?: Tracking | null;
 }
 export interface Feed { feed: string; symbol: string; timeframe: string; status: string; reason: string | null; last_candle: string | null; expected_candle: string; candles: number; last_update: string | null; last_sync: string | null; last_error: string | null; market_open: boolean }
 export interface Health {
@@ -89,6 +98,7 @@ export interface TradeStats { trades: number; wins?: number; losses?: number; wi
 export interface Summary {
   signals: { total_scans: number; total_setups: number; total_signals: number; call_signals: number; put_signals: number; rejected_or_expired_setups: number; open_trades: number };
   trading: TradeStats;
+  option?: OptionStats;
   funnel: { evaluations: number; gate1_pass: number; gate2_pass: number; atr_pass: number; vix_pass: number; signals: number; rejection_rate: Record<string, number | null> };
 }
 
@@ -151,7 +161,7 @@ export const api = {
   configVersions: () => req<{ id: number; version: string; is_active: boolean; note: string | null; created_at: string }[]>("/api/config/versions"),
   summary: (symbol?: string, exclude_late?: boolean, r: PerfRange = {}) => req<Summary>(`/api/performance/summary${qs({ symbol, exclude_late: exclude_late ? "true" : undefined, ...r })}`),
   trades: (p: Record<string, string | undefined> = {}) => req<Trade[]>(`/api/performance/trades${qs(p)}`),
-  equity: (exclude_late?: boolean, r: PerfRange = {}) => req<{ ts: string; symbol: string; pnl_points: number; cum_points: number; r: number | null; cum_r: number }[]>(`/api/performance/equity${qs({ exclude_late: exclude_late ? "true" : undefined, ...r })}`),
+  equity: (exclude_late?: boolean, r: PerfRange = {}) => req<{ ts: string; symbol: string; pnl_points: number; cum_points: number; r: number | null; cum_r: number; option_r?: number | null; cum_option_r?: number }[]>(`/api/performance/equity${qs({ exclude_late: exclude_late ? "true" : undefined, ...r })}`),
   acctStatus: () => req<AcctStatus>("/api/account/status"),
   acctStats: (f: AcctFilter = {}) => req<AcctStats>(`/api/account/stats${qs({ ...f })}`),
   acctTrades: (f: AcctFilter = {}) => req<AcctTrade[]>(`/api/account/trades${qs({ ...f })}`),

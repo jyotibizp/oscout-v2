@@ -1,6 +1,6 @@
 # #1 Option entry, stop and target per signal (0.70 delta)
 
-Status: Groomed (2 Nov 2026), ready, next to build · Index: [BACKLOG.md](../../../BACKLOG.md)
+Status: Built (11 Dec 2026), deploy pending · Index: [BACKLOG.md](../../../BACKLOG.md)
 
 **Why:** R is measured on index points today. The trade is an option, so I need entry / stop / target on the option premium and the real option R.
 
@@ -28,6 +28,14 @@ Status: Groomed (2 Nov 2026), ready, next to build · Index: [BACKLOG.md](../../
 - One sync step at the end of each scan: open legs for signals without one, close legs of exited signals. Never fails a scan. Covers live, late, replayed and history.
 - Modelled expiry rule: NIFTY Tue, SENSEX Thu weekly, BANKNIFTY last Tue monthly (holiday shifts ignored). Trading days = weekdays for now.
 - UI: card + Signal History show option, strike, Δ, premium E / SL / T; Trades: option P&L and R; Performance: Option R stats beside index R.
+
+**Built (11 Dec 2026)**
+- One leg per signal (pradeep, 11 Dec), incl. NIFTY + SENSEX at once. Lots in `symbols.py`: NIFTY 65, SENSEX 20, BANKNIFTY 30.
+- Code: `options/expiry.py` (rule), `options/legs.py` (open / close, `sync` after every scan), table `option_legs` (migration 0002).
+- Cross-index leg: option index price on the same candles; stop / target scaled by price (as in the 18 Nov test).
+- BANKNIFTY monthly also skips its last day and expiry day.
+- Live exit with no chain quote: Black-Scholes, entry IV (LIVE leg) or VIX at exit (MODELLED leg).
+- First scan after deploy models every past signal (needs VIX candles; skipped if none).
 
 **Acceptance**
 - Each new signal stores strike / delta / premium entry, stop, target; delta within ±0.05 of 0.70 when the chain allows.

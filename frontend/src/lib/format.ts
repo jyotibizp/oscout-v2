@@ -21,3 +21,7 @@ export const relative = (iso?: string | null) => {
   const txt = a < 60 ? `${a}s` : a < 3600 ? `${Math.round(a / 60)}m` : `${Math.round(a / 3600)}h`;
   return s >= 0 ? `in ${txt}` : `${txt} ago`;
 };
+
+/** "SENSEX 82000 PE · 17 Dec" for an option leg (#1 / #25). */
+export const optionLabel = (o?: { option_symbol: string; strike: number; option_type: string; expiry: string } | null) =>
+  o ? `${o.option_symbol} ${o.strike} ${o.option_type} · ${new Date(o.expiry + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}` : "—";

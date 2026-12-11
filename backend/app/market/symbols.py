@@ -10,13 +10,15 @@ class Instrument:
     tradable: bool          # False = filter feed only (India VIX)
     opt_exchange: str = ""  # options segment for the chain tab (NFO / BFO)
     opt_name: str = ""      # underlying name in Kite's instrument dump
-    strike_step: int = 0    # mock chain only; Kite chain uses the listed strikes
+    strike_step: int = 0    # mock / modelled chain; Kite chain uses the listed strikes
+    lot_size: int = 0       # option lot (#1: ₹ per lot)
+    option_cost: float = 0  # premium points per trade (#1)
 
 
 INSTRUMENTS = {
-    "NIFTY": Instrument("NIFTY", 256265, "NSE:NIFTY 50", True, "NFO", "NIFTY", 50),
-    "SENSEX": Instrument("SENSEX", 265, "BSE:SENSEX", True, "BFO", "SENSEX", 100),
-    "BANKNIFTY": Instrument("BANKNIFTY", 260105, "NSE:NIFTY BANK", True, "NFO", "BANKNIFTY", 100),
+    "NIFTY": Instrument("NIFTY", 256265, "NSE:NIFTY 50", True, "NFO", "NIFTY", 50, 65, 1),
+    "SENSEX": Instrument("SENSEX", 265, "BSE:SENSEX", True, "BFO", "SENSEX", 100, 20, 3),
+    "BANKNIFTY": Instrument("BANKNIFTY", 260105, "NSE:NIFTY BANK", True, "NFO", "BANKNIFTY", 100, 30, 2),
     "INDIAVIX": Instrument("INDIAVIX", 264969, "NSE:INDIA VIX", False),
 }
 TRADABLE = [s for s, i in INSTRUMENTS.items() if i.tradable]

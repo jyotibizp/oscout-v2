@@ -1,5 +1,5 @@
 import { Setup } from "../api/client";
-import { dateTimeIST, n, signed, timeIST } from "../lib/format";
+import { dateTimeIST, n, optionLabel, signed, timeIST } from "../lib/format";
 import { Badge, Dir } from "./ui";
 
 /** Prominent card for a generated / active signal, with the reason it exists. */
@@ -10,6 +10,7 @@ export function SignalCard({ s, onOpen }: { s: Setup; onOpen?: () => void }) {
   const atr = c.atr ?? {};
   const vix = c.vix_filter ?? {};
   const t = s.trade;
+  const o = s.option;
   return (
     <div className={`card p-4 border-l-4 ${s.direction === "CALL" ? "border-l-good" : "border-l-bad"}`}>
       <div className="flex items-start justify-between gap-3">
@@ -29,9 +30,17 @@ export function SignalCard({ s, onOpen }: { s: Setup; onOpen?: () => void }) {
         <dt className="text-ink-faint">SIGNAL TIME</dt><dd className="num text-right">{timeIST(s.signal_ts)}</dd>
         <dt className="text-ink-faint">ENTRY (index)</dt><dd className="num text-right">{n(s.entry_price, 2)}</dd>
         <dt className="text-ink-faint">STOP / TARGET</dt><dd className="num text-right">{n(s.stop_price, 1)} / {n(s.target_price, 1)}</dd>
+        {o && (<>
+          <dt className="text-ink-faint">OPTION</dt><dd className="num text-right">{optionLabel(o)} <span className="text-ink-faint">({o.dte}d)</span>{o.source === "MODELLED" && <Badge s="MODELLED" label="MODELLED" className="ml-1" />}</dd>
+          <dt className="text-ink-faint">Δ / IV</dt><dd className="num text-right">{n(o.delta, 2)} / {n(o.iv, 1)}%</dd>
+          <dt className="text-ink-faint">PREMIUM E / SL / T</dt><dd className="num text-right">{n(o.entry_premium, 1)} / {n(o.stop_premium, 1)} / {n(o.target_premium, 1)}</dd>
+        </>)}
         {t && t.status === "CLOSED" && (<>
           <dt className="text-ink-faint">EXIT</dt><dd className="num text-right">{n(t.exit_price, 2)} · {t.exit_reason}</dd>
           <dt className="text-ink-faint">RESULT</dt><dd className={`num text-right ${(t.pnl_points ?? 0) > 0 ? "text-good" : "text-bad"}`}>{signed(t.pnl_points)} pts · {signed(t.r_multiple, 2)}R</dd>
+          {o?.status === "CLOSED" && (<>
+            <dt className="text-ink-faint">OPTION RESULT</dt><dd className={`num text-right ${(o.pnl_points ?? 0) > 0 ? "text-good" : "text-bad"}`}>{n(o.exit_premium, 1)} · ₹{n(o.pnl_rupees, 0)}/lot · {signed(o.option_r, 2)}R</dd>
+          </>)}
         </>)}
       </dl>
       <div className="mt-3 flex flex-wrap gap-1.5">

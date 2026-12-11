@@ -54,6 +54,29 @@ test("signal card explains the signal", () => {
   expect(screen.getByText("CALL BUY: breakout")).toBeInTheDocument();
 });
 
+test("signal card shows the option leg: strike, premium levels and option R", () => {
+  const leg = {
+    option_symbol: "SENSEX", option_type: "CE" as const, strike: 82000, expiry: "2026-12-17", dte: 3, tradingsymbol: null, source: "MODELLED" as const,
+    iv: 13, delta: 0.7, lot_size: 20, cost: 3, status: "CLOSED", entry_ts: "", underlying_entry: 82100, entry_premium: 540.5,
+    stop_premium: 390.2, target_premium: 820.4, exit_ts: "", underlying_exit: 82400, exit_premium: 700, exit_source: "MODELLED",
+    pnl_points: 156.5, pnl_rupees: 3130, option_r: 1.04,
+  };
+  const s: Setup = {
+    id: 4, symbol: "NIFTY", direction: "CALL", state: "EXIT_TRIGGERED", breakout_ts: "2026-12-14T04:30:00+00:00", detected_at: "",
+    config_version: "1.0.3", breakout: {}, signal_ts: "2026-12-14T04:40:00+00:00", entry_price: 25000, entry_atr: 20,
+    stop_price: 24940, target_price: 25090, signal_context: {}, peak_adx: 21, exit_ts: null, exit_price: 25090, exit_reason: "TARGET",
+    closed_reason: null, option: leg,
+    trade: { id: 1, setup_id: 4, symbol: "NIFTY", direction: "CALL", status: "CLOSED", entry_ts: "", entry_price: 25000, exit_ts: "", exit_price: 25090,
+      exit_reason: "TARGET", risk_points: 60, pnl_points: 90, pnl_pct: 0.36, r_multiple: 1.5, holding_minutes: 30, config_version: "1.0.3",
+      breakout_adx_change: null, adx5_entry: null, adx15_entry: null, atr_status: null, vix_entry: null, option: leg },
+  };
+  render(<SignalCard s={s} />);
+  expect(screen.getByText(/SENSEX 82000 CE/)).toBeInTheDocument();
+  expect(screen.getByText("MODELLED")).toBeInTheDocument();
+  expect(screen.getByText("540.5 / 390.2 / 820.4")).toBeInTheDocument();
+  expect(screen.getByText(/\+1.04R/)).toBeInTheDocument();
+});
+
 test("commentary shows the headline, each gate and the side rule", () => {
   render(<Commentary c={{
     headline: "No setup near, CE side (+DI 24.9 / −DI 16.0).", bias: "CE", outlook: "Setup possible from about 14:35 IST.",

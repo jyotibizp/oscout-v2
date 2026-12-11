@@ -17,6 +17,7 @@ from app.market import health
 from app.market.ingestion import latest_ts, sync_symbol
 from app.market.repository import load_bars, vix_snapshot, wilder_state
 from app.market.symbols import TRADABLE, VIX
+from app.options import legs as option_legs
 from app.signals.lifecycle import OPEN, apply_result, create_late_signal, live_open, update_open_signals
 from app.strategy import store
 from app.strategy import commentary
@@ -182,6 +183,12 @@ def _run_scan(db: Session, provider, trigger: str, now: datetime | None, ingest:
             db.add(SystemEvent(ts=now, level="ERROR", category="SCAN", message=f"{sym} evaluation failed: {e}"[:300]))
             db.commit()
             log.exception("evaluation failed", extra={"ctx": {"symbol": sym}})
+    try:  # option legs (#1 / #25): open for new signals, close for exits; never fails the scan
+        summary["option_legs"] = option_legs.sync(db, provider, now, ingest and lifecycle and trigger in ("AUTO", "MANUAL"), candle)
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        summary["option_legs"] = {"error": str(e)}
+        log.exception("option leg sync failed")
     run = db.get(ScanRun, run.id)
     run.finished_at = now_utc()
     run.status = "OK" if errors == 0 else ("ERROR" if errors == len(TRADABLE) else "PARTIAL")

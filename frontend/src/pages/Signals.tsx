@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { SignalDetailDrawer } from "../components/Details";
 import { SignalCard } from "../components/SignalCard";
 import { Badge, Dir, Empty, ErrorNote, Field, PageHeader } from "../components/ui";
-import { dateTimeIST, n, signed } from "../lib/format";
+import { dateTimeIST, n, optionLabel, signed } from "../lib/format";
 import { useApi } from "../lib/hooks";
 
 export function LiveSignals() {
@@ -57,7 +57,7 @@ export function SignalHistory() {
       <ErrorNote error={error} />
       <div className="card overflow-x-auto">
         <table className="w-full">
-          <thead><tr>{["Time", "Symbol", "Direction", "5M ADX", "15M ADX", "ATR", "VIX", "Gate 1", "Gate 2", "ATR", "VIX", "Final Result", "Status", "P&L"].map((h, i) => <th key={i} className="th">{h}</th>)}</tr></thead>
+          <thead><tr>{["Time", "Symbol", "Direction", "5M ADX", "15M ADX", "ATR", "VIX", "Gate 1", "Gate 2", "ATR", "VIX", "Final Result", "Status", "P&L", "Option", "Premium E / SL / T", "Opt R"].map((h, i) => <th key={i} className="th">{h}</th>)}</tr></thead>
           <tbody>
             {(data?.items ?? []).map((s) => {
               const c = s.signal_context ?? {};
@@ -77,6 +77,9 @@ export function SignalHistory() {
                   <td className="td">{q ? <><Badge s="SIGNAL" label={`${s.direction} BUY`} />{s.late && <Badge s="LATE" label="LATE" className="ml-1" />}</> : <span className="text-xs text-ink-faint" title={rej}>{s.state === "EXPIRED" ? "EXPIRED" : "REJECTED"}</span>}</td>
                   <td className="td"><Badge s={s.state} /></td>
                   <td className={`td num ${(s.trade?.pnl_points ?? 0) > 0 ? "text-good" : s.trade?.pnl_points ? "text-bad" : "text-ink-faint"}`}>{s.trade?.pnl_points !== null && s.trade?.pnl_points !== undefined ? `${signed(s.trade.pnl_points)} pts` : "—"}</td>
+                  <td className="td text-xs whitespace-nowrap">{optionLabel(s.option)}{s.option?.source === "MODELLED" && <span className="text-ink-faint" title="Modelled (Black-Scholes, IV from India VIX)"> · M</span>}</td>
+                  <td className="td num whitespace-nowrap">{s.option ? `${n(s.option.entry_premium)} / ${n(s.option.stop_premium)} / ${n(s.option.target_premium)}` : "—"}</td>
+                  <td className={`td num ${(s.option?.option_r ?? 0) > 0 ? "text-good" : s.option?.option_r ? "text-bad" : "text-ink-faint"}`}>{signed(s.option?.option_r, 2)}</td>
                 </tr>
               );
             })}
