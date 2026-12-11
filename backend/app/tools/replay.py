@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from app.core.clock import IST, as_utc, is_session_last_candle, session_open, to_ist
 from app.indicators.wilder import series
 from app.strategy.config import StrategyConfig
-from app.strategy.engine import Bar, Position, VixSnapshot, evaluate, evaluate_exit
+from app.strategy.engine import Bar, Position, VixSnapshot, daily_atr, daily_bars, evaluate, evaluate_exit
 
 
 def read_5m(path: str) -> list[dict]:
@@ -68,6 +68,8 @@ def replay(symbol: str, rows: list[dict], vix_daily: dict, cfg: StrategyConfig, 
     days = sorted(vix_daily)
     trades, pos, sig, used = [], None, None, set()
     j15 = 0
+    dailies = daily_bars(b5)
+    d_atrs = {d[0]: daily_atr(dailies[:i], a.day_atr_period) for i, d in enumerate(dailies)}  # previous days only
     W5 = max(f.max_compression_candles + f.breakout_lookback + f.breakout_valid_candles + 40, 300)
     for t in range(60, len(b5)):
         bar = b5[t]
@@ -89,7 +91,7 @@ def replay(symbol: str, rows: list[dict], vix_daily: dict, cfg: StrategyConfig, 
         vv = VixSnapshot(vix_daily[prev[-1]], vix_daily[prev[-2]] if len(prev) > 1 else None, bar.ts) if prev else None
         w5 = b5[max(0, t - W5 + 1):t + 1]
         w15 = b15[max(0, j15 - q.lookback_candles - 60):j15]
-        res = evaluate(symbol, w5, w15, w5 if a.atr_timeframe == "5m" else w15, vv, cfg)
+        res = evaluate(symbol, w5, w15, w5 if a.atr_timeframe == "5m" else w15, vv, cfg, d_atr=d_atrs.get(d))
         if not res.breakout or res.breakout["ts"] in used:
             continue
         if res.state == "REJECTED" or (res.state == "QUALIFIED" and pos is not None):
@@ -101,7 +103,8 @@ def replay(symbol: str, rows: list[dict], vix_daily: dict, cfg: StrategyConfig, 
         dr = 1 if res.direction == "CALL" else -1
         risk = abs(res.entry_price - res.stop_price) if res.stop_price else (res.atr_value or 0)
         sig = {"symbol": symbol, "dir": res.direction, "ts": bar.ts.isoformat(), "entry": res.entry_price, "risk": risk,
-               "adx5": res.snapshot.get("adx5"), "adx15": res.snapshot.get("adx15"), "atr_status": res.snapshot.get("atr_status")}
+               "adx5": res.snapshot.get("adx5"), "adx15": res.snapshot.get("adx15"), "atr_status": res.snapshot.get("atr_status"),
+               "day_range_pct": res.snapshot.get("day_range_pct")}
         pos = Position(dr, res.entry_price, res.stop_price, res.target_price, res.snapshot.get("adx5") or 0,
                        res.snapshot.get("adx5") or 0)
     return trades

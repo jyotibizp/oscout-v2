@@ -103,7 +103,7 @@ frontend/src
 |---|---|
 | Gate 1 — 5m | ADX ≤ 20 for ≥ 6 candles, then a fresh breakout: ADX closes above its previous-5 average and rises ≥ 0.5; DI gap ≥ 3. +DI leads → CALL, −DI → PUT. Valid for 3 candles. |
 | Gate 2 — 15m | Last 15 candles: 15m ADX rising, 15m leading DI agrees, DI consistency ≥ 50 %, 15m ADX ≤ 45. |
-| ATR filter | Move from the 12-candle extreme ÷ 5m ATR: ≥ 2.5× WARNING, ≥ 3.5× EXHAUSTED (no entry). |
+| ATR filter | Move from the 12-candle extreme ÷ 5m ATR: ≥ 2.5× WARNING, ≥ 3.5× EXHAUSTED (no entry). Day range used: today's high − low ÷ 14-day daily ATR, ≥ 80 % highlighted (warning only). |
 | VIX filter | 10 ≤ VIX ≤ 30, day change within ±15 %, no spike > +10 %. |
 | Entry | 09:30–14:45 IST, one active signal per symbol. Entry = index close of the signal candle. |
 | Exit | 2 consecutive falling 5m ADX candles while in profit (ADX exhaustion); safety stop 3× ATR, target 4.5× ATR, max 36 candles, 15:25 session end. DI-reversal and %-from-peak exits are optional. |

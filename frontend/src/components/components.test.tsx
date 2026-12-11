@@ -45,13 +45,15 @@ test("signal card explains the signal", () => {
   const s: Setup = {
     id: 3, symbol: "NIFTY", direction: "CALL", state: "ACTIVE", breakout_ts: "2026-10-07T04:30:00+00:00", detected_at: "",
     config_version: "1.0.3", breakout: { adx_at: 19.5 }, signal_ts: "2026-10-07T04:40:00+00:00", entry_price: 22500, entry_atr: 20,
-    stop_price: 22440, target_price: 22590, signal_context: { gate2: { adx: 22, slope: 1.2 }, atr: { atr_status: "NORMAL", ratio: 1.1 }, vix_filter: { vix: 14.2 }, reason: "CALL BUY: breakout" },
+    stop_price: 22440, target_price: 22590, signal_context: { gate2: { adx: 22, slope: 1.2 }, atr: { atr_status: "NORMAL", ratio: 1.1, day_range_pct: 85, day_range: 170, daily_atr: 200, day_range_high: true }, vix_filter: { vix: 14.2 }, reason: "CALL BUY: breakout" },
     peak_adx: 21, exit_ts: null, exit_price: null, exit_reason: null, closed_reason: null, trade: null,
   };
   render(<SignalCard s={s} />);
   expect(screen.getByText("CALL BUY")).toBeInTheDocument();
   expect(screen.getByText(/v1.0.3/)).toBeInTheDocument();
   expect(screen.getByText("CALL BUY: breakout")).toBeInTheDocument();
+  expect(screen.getByText("DAY RANGE USED")).toBeInTheDocument();
+  expect(screen.getByText("85%")).toHaveClass("text-warn");
 });
 
 test("signal card shows the option leg: strike, premium levels and option R", () => {

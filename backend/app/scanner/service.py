@@ -15,7 +15,7 @@ from app.core.clock import is_market_open, latest_completed_start, now_utc
 from app.db.models import ScanResult, ScanRun, SignalSetup, SystemEvent
 from app.market import health
 from app.market.ingestion import latest_ts, sync_symbol
-from app.market.repository import load_bars, vix_snapshot, wilder_state
+from app.market.repository import day_atr, load_bars, vix_snapshot, wilder_state
 from app.market.symbols import TRADABLE, VIX
 from app.options import legs as option_legs
 from app.signals.lifecycle import OPEN, apply_result, create_late_signal, live_open, update_open_signals
@@ -93,7 +93,8 @@ def evaluate_symbol(db: Session, symbol: str, cfg: StrategyConfig, now: datetime
     atr_bars = bars5 if a.atr_timeframe == "5m" else bars15
     vix = vix_snapshot(db, now, cfg.vix.max_age_minutes, is_market_open(now))  # None -> "VIX DATA UNAVAILABLE"
     stale = _stale(db, symbol, now, cfg)
-    res = evaluate(symbol, bars5, bars15, atr_bars, vix, cfg, stale or None)
+    res = evaluate(symbol, bars5, bars15, atr_bars, vix, cfg, stale or None,
+                   day_atr(db, symbol, bars5[-1].ts, a.day_atr_period))
     try:
         res.commentary = commentary.build(res, bars5, bars15, cfg,
                                           wilder_state(db, symbol, "5m", f.adx_period, bars5[-1].ts))

@@ -4,11 +4,11 @@ from datetime import datetime, timedelta
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
-from app.core.clock import to_ist
+from app.core.clock import IST, to_ist
 from app.db.models import IndicatorValue, MarketCandle
 from app.indicators.wilder import WilderState
 from app.market.symbols import VIX
-from app.strategy.engine import Bar, VixSnapshot
+from app.strategy.engine import Bar, VixSnapshot, daily_atr, daily_bars
 
 
 def load_bars(db: Session, symbol: str, tf: str, adx_period: int, atr_period: int, limit: int,
@@ -31,6 +31,17 @@ def load_bars(db: Session, symbol: str, tf: str, adx_period: int, atr_period: in
         out.append(Bar(ts=_aware(r.ts), open=r.open, high=r.high, low=r.low, close=r.close,
                        adx=r.adx, pdi=r.pdi, mdi=r.mdi, atr=r.atr))
     return out
+
+
+def day_atr(db: Session, symbol: str, at: datetime, period: int) -> float | None:
+    """#8: Wilder daily ATR from 5m candles of the completed days before `at`'s IST date (today excluded)."""
+    start = datetime.combine(to_ist(at).date(), datetime.min.time(), tzinfo=IST)
+    rows = db.execute(select(MarketCandle.ts, MarketCandle.high, MarketCandle.low, MarketCandle.close)
+                      .where(MarketCandle.symbol == symbol, MarketCandle.timeframe == "5m",
+                             MarketCandle.ts < start, MarketCandle.ts >= start - timedelta(days=period * 6))
+                      .order_by(MarketCandle.ts)).all()
+    bars = [Bar(_aware(r.ts), 0.0, r.high, r.low, r.close, None, None, None) for r in rows]
+    return daily_atr(daily_bars(bars), period)
 
 
 def wilder_state(db: Session, symbol: str, tf: str, period: int, at: datetime) -> WilderState | None:
