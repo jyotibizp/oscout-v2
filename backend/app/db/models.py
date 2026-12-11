@@ -179,6 +179,41 @@ class Trade(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, server_default=func.now())
 
 
+class OptionLeg(Base):
+    """Option bought for a signal (#1 / #25): one per signal, possibly on the other index. LIVE = chain LTP,
+    MODELLED = Black-Scholes with IV from India VIX. Premium stop / target are display levels; exits stay on the index."""
+    __tablename__ = "option_legs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    setup_id: Mapped[int] = mapped_column(ForeignKey("signal_setups.id"), unique=True)
+    signal_symbol: Mapped[str] = mapped_column(String(16))
+    option_symbol: Mapped[str] = mapped_column(String(16))     # index whose option is bought
+    option_type: Mapped[str] = mapped_column(String(2))        # CE | PE
+    strike: Mapped[float] = mapped_column(Float)
+    expiry: Mapped[date] = mapped_column(Date)
+    dte: Mapped[int] = mapped_column(Integer)                  # trading days to expiry at entry (expiry day counts)
+    tradingsymbol: Mapped[str | None] = mapped_column(String(48))
+    source: Mapped[str] = mapped_column(String(8))             # LIVE | MODELLED
+    iv: Mapped[float] = mapped_column(Float)                   # % at entry
+    delta: Mapped[float] = mapped_column(Float)
+    lot_size: Mapped[int] = mapped_column(Integer)
+    cost: Mapped[float] = mapped_column(Float)                 # premium points per trade
+    status: Mapped[str] = mapped_column(String(8))             # OPEN | CLOSED
+    entry_ts: Mapped[datetime] = mapped_column(UTCDateTime)
+    underlying_entry: Mapped[float] = mapped_column(Float)
+    entry_premium: Mapped[float] = mapped_column(Float)
+    stop_premium: Mapped[float | None] = mapped_column(Float)
+    target_premium: Mapped[float | None] = mapped_column(Float)
+    exit_ts: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    underlying_exit: Mapped[float | None] = mapped_column(Float)
+    exit_premium: Mapped[float | None] = mapped_column(Float)
+    exit_source: Mapped[str | None] = mapped_column(String(8))
+    pnl_points: Mapped[float | None] = mapped_column(Float)    # after cost
+    pnl_rupees: Mapped[float | None] = mapped_column(Float)    # per lot
+    option_r: Mapped[float | None] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, server_default=func.now(), onupdate=func.now())
+
+
 class SystemEvent(Base):
     __tablename__ = "system_events"
     __table_args__ = (Index("ix_system_events_ts", "ts"),)

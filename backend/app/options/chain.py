@@ -73,6 +73,6 @@ def build(raw: dict, signal_direction: str | None = None, now: datetime | None =
         cands = [(abs(abs(r[side]["delta"]) - TARGET_DELTA), r["strike"]) for r in out_rows if r[side] and r[side]["delta"] is not None]
         if cands:
             signal = {"direction": signal_direction, "option": side.upper(), "strike": min(cands)[1], "target_delta": TARGET_DELTA}
-    return {"symbol": raw["symbol"], "expiry": raw["expiry"].isoformat(), "spot": spot,
+    return {"symbol": raw["symbol"], "expiry": raw["expiry"].isoformat(), "spot": spot, "implied_spot": s,
             "forward": s * math.exp(bs.RISK_FREE * t), "atm": atm, "days_to_expiry": round(t * 365, 2),
             "rows": out_rows, "signal": signal, "as_of": (now or now_utc()).isoformat()}

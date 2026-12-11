@@ -13,7 +13,7 @@ from app.api import serializers as ser
 from app.api.access import is_admin
 from app.core.clock import IST, as_utc, is_market_open, now_utc, to_ist
 from app.core.settings import get_settings
-from app.db.models import (MarketCandle, ScanResult, ScanRun, SignalEvent, SignalSetup, StrategyConfiguration,
+from app.db.models import (MarketCandle, OptionLeg, ScanResult, ScanRun, SignalEvent, SignalSetup, StrategyConfiguration,
                            SystemEvent, Trade)
 from app.db.session import get_db
 from app.market import health, history
@@ -209,10 +209,14 @@ def scan_detail(sid: int, db: Session = Depends(get_db)):
 
 
 # ---------------- signals ----------------
+def _leg(db: Session, setup_id: int) -> OptionLeg | None:
+    return db.scalar(select(OptionLeg).where(OptionLeg.setup_id == setup_id))
+
+
 def _setup_full(db: Session, s: SignalSetup, late: set[int] | None = None) -> dict:
     events = db.scalars(select(SignalEvent).where(SignalEvent.setup_id == s.id).order_by(SignalEvent.id)).all()
     late = gaps.late_setup_ids(db) if late is None else late
-    return ser.setup(s, events, db.scalar(select(Trade).where(Trade.setup_id == s.id)), s.id in late)
+    return ser.setup(s, events, db.scalar(select(Trade).where(Trade.setup_id == s.id)), s.id in late, _leg(db, s.id))
 
 
 @router.get("/signals/active")
@@ -236,7 +240,8 @@ def signals_active(db: Session = Depends(get_db)):
     rejected = db.scalars(select(SignalSetup).where(SignalSetup.state == "REJECTED", SignalSetup.breakout_ts >= day_start)
                           .order_by(SignalSetup.id.desc())).all()
     return {"active": active, "pending": [_setup_full(db, s, late) for s in pending],
-            "exited_today": [ser.setup(s, None, db.scalar(select(Trade).where(Trade.setup_id == s.id)), s.id in late) for s in exited],
+            "exited_today": [ser.setup(s, None, db.scalar(select(Trade).where(Trade.setup_id == s.id)), s.id in late,
+                                       _leg(db, s.id)) for s in exited],
             "rejected_today": [ser.setup(s, None, None, s.id in late) for s in rejected]}
 
 
@@ -274,7 +279,7 @@ def signals_history(symbol: str | None = None, direction: str | None = None, sta
             reg = None if v is None else "LOW" if v < 13 else "NORMAL" if v < 18 else "HIGH"
             if reg != vix_regime:
                 continue
-        items.append(ser.setup(s, None, t, s.id in late))
+        items.append(ser.setup(s, None, t, s.id in late, _leg(db, s.id)))
     total = db.scalar(select(func.count()).select_from(q.subquery()))
     return {"total": total, "items": items[:limit]}
 
@@ -347,7 +352,9 @@ def perf_trades(symbol: str | None = None, direction: str | None = None, status:
         q = q.where(Trade.direction == direction)
     if status:
         q = q.where(Trade.status == status.upper())
-    return [ser.trade(t) for t in db.scalars(q.order_by(Trade.id.desc()).limit(limit))]
+    rows = db.scalars(q.order_by(Trade.id.desc()).limit(limit)).all()
+    legs = {o.setup_id: o for o in db.scalars(select(OptionLeg).where(OptionLeg.setup_id.in_([t.setup_id for t in rows])))}
+    return [ser.trade(t, legs.get(t.setup_id)) for t in rows]
 
 
 @router.get("/performance/equity")

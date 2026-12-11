@@ -147,7 +147,7 @@ class KiteProvider:
                     self._prev_oi_pending.discard((day, tok))
             _time.sleep(0.35)  # historical API ~3 req/s
 
-    def option_chain(self, symbol: str, each_side: int = 10) -> dict:
+    def _options(self, symbol: str) -> list[dict]:
         inst = INSTRUMENTS[symbol]
         if not inst.opt_exchange:
             raise ProviderError(f"No options for {symbol}")
@@ -156,7 +156,19 @@ class KiteProvider:
                 if r.get("name") == inst.opt_name and r.get("instrument_type") in ("CE", "PE") and r["expiry"] >= day]
         if not opts:
             raise ProviderUnavailable(f"No {symbol} options in Kite's instrument list")
-        expiry = min(r["expiry"] for r in opts)
+        return opts
+
+    def option_expiries(self, symbol: str) -> list[date]:
+        return sorted({r["expiry"] for r in self._options(symbol)})
+
+    def option_chain(self, symbol: str, each_side: int = 10, expiry: date | None = None) -> dict:
+        """Nearest expiry, or `expiry` when given (#1 / #25 option legs)."""
+        inst = INSTRUMENTS[symbol]
+        day = _today_ist()
+        opts = self._options(symbol)
+        expiry = expiry or min(r["expiry"] for r in opts)
+        if not any(r["expiry"] == expiry for r in opts):
+            raise ProviderUnavailable(f"No {symbol} options for expiry {expiry}")
         opts = [r for r in opts if r["expiry"] == expiry]
         spot = float(self._call(self.kite.quote, [inst.quote_key])[inst.quote_key]["last_price"])
         strikes = sorted({float(r["strike"]) for r in opts})
@@ -241,7 +253,12 @@ class MockProvider:
                     return tue
             tue = nxt
 
-    def option_chain(self, symbol: str, each_side: int = 10) -> dict:
+    def option_expiries(self, symbol: str) -> list[date]:
+        from app.core.clock import now_utc
+        from app.options.expiry import calendar_expiries
+        return calendar_expiries(symbol, to_ist(now_utc()).date(), 6)
+
+    def option_chain(self, symbol: str, each_side: int = 10, expiry: date | None = None) -> dict:
         from app.core.clock import now_utc
         from app.options import greeks as bs
         from app.options.chain import years_to_expiry
@@ -253,7 +270,7 @@ class MockProvider:
         bars = self.fetch_5m(symbol, now - timedelta(days=5), now)
         spot = bars[-1]["close"] if bars else self.BASE[symbol]
         day = to_ist(now).date()
-        expiry = self._expiry(symbol, day)
+        expiry = expiry or self._expiry(symbol, day)
         t = years_to_expiry(expiry, now)
         step = inst.strike_step
         atm = round(spot / step) * step

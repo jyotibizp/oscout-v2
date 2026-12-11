@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.clock import to_ist
-from app.db.models import ScanResult, ScanRun, SignalSetup, Trade
+from app.db.models import OptionLeg, ScanResult, ScanRun, SignalSetup, Trade
 
 
 def _in(q, col, lo, hi):
@@ -58,6 +58,25 @@ def trade_stats(ts: list[Trade]) -> dict:
             "avg_holding_minutes": round(sum(t.holding_minutes or 0 for t in ts) / n, 1)}
 
 
+def option_stats(db: Session, ts: list[Trade]) -> dict:
+    """Option R view (#1): closed option legs of these trades."""
+    legs = [o for o in db.scalars(select(OptionLeg).where(OptionLeg.setup_id.in_([t.setup_id for t in ts]),
+                                                          OptionLeg.status == "CLOSED"))] if ts else []
+    n = len(legs)
+    if n == 0:
+        return {"trades": 0}
+    rs = [o.option_r for o in legs if o.option_r is not None]
+    wins = [o for o in legs if (o.pnl_points or 0) > 0]
+    return {"trades": n, "wins": len(wins), "losses": n - len(wins), "win_rate": round(100 * len(wins) / n, 1),
+            "expectancy_r": round(sum(rs) / len(rs), 3) if rs else None, "net_r": round(sum(rs), 2) if rs else None,
+            "expectancy_points": round(sum(o.pnl_points for o in legs) / n, 2),
+            "avg_rupees_per_lot": round(sum(o.pnl_rupees for o in legs) / n), "net_rupees_per_lot": round(sum(o.pnl_rupees for o in legs)),
+            "avg_entry_premium": round(sum(o.entry_premium for o in legs) / n, 2),
+            "avg_capital_per_lot": round(sum(o.entry_premium * o.lot_size for o in legs) / n),
+            "live": sum(o.source == "LIVE" for o in legs), "modelled": sum(o.source == "MODELLED" for o in legs),
+            "by_option_symbol": {k: sum(o.option_symbol == k for o in legs) for k in sorted({o.option_symbol for o in legs})}}
+
+
 def summary(db: Session, symbol: str | None = None, version: str | None = None, exclude_late: bool = False,
             lo=None, hi=None) -> dict:
     ts = _trades(db, symbol, version, exclude_late, lo, hi)
@@ -71,7 +90,7 @@ def summary(db: Session, symbol: str | None = None, version: str | None = None, 
     return {"signals": {"total_scans": scans, "total_setups": setups, "total_signals": sum(by_dir.values()),
                         "call_signals": by_dir.get("CALL", 0), "put_signals": by_dir.get("PUT", 0),
                         "rejected_or_expired_setups": rejected, "open_trades": open_trades},
-            "trading": trade_stats(ts), "funnel": funnel(db, lo, hi)}
+            "trading": trade_stats(ts), "option": option_stats(db, ts), "funnel": funnel(db, lo, hi)}
 
 
 def funnel(db: Session, lo=None, hi=None) -> dict:
@@ -90,12 +109,16 @@ def funnel(db: Session, lo=None, hi=None) -> dict:
 
 
 def equity_curve(db: Session, symbol: str | None = None, exclude_late: bool = False, lo=None, hi=None) -> list[dict]:
-    out, eq, eqr = [], 0.0, 0.0
-    for t in _trades(db, symbol, exclude_late=exclude_late, lo=lo, hi=hi):
+    out, eq, eqr, eqo = [], 0.0, 0.0, 0.0
+    ts = _trades(db, symbol, exclude_late=exclude_late, lo=lo, hi=hi)
+    opt = {o.setup_id: o.option_r for o in db.scalars(select(OptionLeg).where(
+        OptionLeg.setup_id.in_([t.setup_id for t in ts]), OptionLeg.status == "CLOSED"))} if ts else {}
+    for t in ts:
         eq += t.pnl_points
         eqr += t.r_multiple or 0
+        eqo += opt.get(t.setup_id) or 0
         out.append({"ts": t.exit_ts.isoformat(), "symbol": t.symbol, "pnl_points": t.pnl_points, "cum_points": round(eq, 2),
-                    "r": t.r_multiple, "cum_r": round(eqr, 3)})
+                    "r": t.r_multiple, "cum_r": round(eqr, 3), "option_r": opt.get(t.setup_id), "cum_option_r": round(eqo, 3)})
     return out
 
 

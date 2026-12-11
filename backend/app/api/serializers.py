@@ -1,4 +1,4 @@
-from app.db.models import ScanResult, ScanRun, SignalEvent, SignalSetup, Trade
+from app.db.models import OptionLeg, ScanResult, ScanRun, SignalEvent, SignalSetup, Trade
 from app.market.symbols import testing_symbols
 
 
@@ -41,10 +41,22 @@ def scan_run(r: ScanRun) -> dict:
             "error": r.error, "summary": r.summary}
 
 
-def trade(t: Trade | None) -> dict | None:
+def option_leg(o: OptionLeg | None) -> dict | None:
+    if o is None:
+        return None
+    return {"option_symbol": o.option_symbol, "option_type": o.option_type, "strike": o.strike,
+            "expiry": o.expiry.isoformat(), "dte": o.dte, "tradingsymbol": o.tradingsymbol, "source": o.source,
+            "iv": o.iv, "delta": o.delta, "lot_size": o.lot_size, "cost": o.cost, "status": o.status,
+            "entry_ts": iso(o.entry_ts), "underlying_entry": o.underlying_entry, "entry_premium": o.entry_premium,
+            "stop_premium": o.stop_premium, "target_premium": o.target_premium, "exit_ts": iso(o.exit_ts),
+            "underlying_exit": o.underlying_exit, "exit_premium": o.exit_premium, "exit_source": o.exit_source,
+            "pnl_points": o.pnl_points, "pnl_rupees": o.pnl_rupees, "option_r": o.option_r}
+
+
+def trade(t: Trade | None, leg: OptionLeg | None = None) -> dict | None:
     if t is None:
         return None
-    return {"id": t.id, "setup_id": t.setup_id, "symbol": t.symbol, "direction": t.direction, "status": t.status,
+    return {"option": option_leg(leg), "id": t.id, "setup_id": t.setup_id, "symbol": t.symbol, "direction": t.direction, "status": t.status,
             "entry_ts": iso(t.entry_ts), "entry_price": t.entry_price, "exit_ts": iso(t.exit_ts), "exit_price": t.exit_price,
             "exit_reason": t.exit_reason, "risk_points": t.risk_points, "pnl_points": t.pnl_points, "pnl_pct": t.pnl_pct,
             "r_multiple": t.r_multiple, "holding_minutes": t.holding_minutes, "config_version": t.config_version,
@@ -52,13 +64,14 @@ def trade(t: Trade | None) -> dict | None:
             "atr_status": t.atr_status, "vix_entry": t.vix_entry}
 
 
-def setup(s: SignalSetup, events: list[SignalEvent] | None = None, t: Trade | None = None, late: bool = False) -> dict:
+def setup(s: SignalSetup, events: list[SignalEvent] | None = None, t: Trade | None = None, late: bool = False,
+          leg: OptionLeg | None = None) -> dict:
     d = {"id": s.id, "symbol": s.symbol, "direction": s.direction, "state": s.state, "breakout_ts": iso(s.breakout_ts),
          "detected_at": iso(s.detected_at), "config_version": s.config_version, "breakout": s.breakout,
          "signal_ts": iso(s.signal_ts), "entry_price": s.entry_price, "entry_atr": s.entry_atr, "stop_price": s.stop_price,
          "target_price": s.target_price, "signal_context": s.signal_context, "peak_adx": s.peak_adx,
          "exit_ts": iso(s.exit_ts), "exit_price": s.exit_price, "exit_reason": s.exit_reason,
-         "closed_reason": s.closed_reason, "trade": trade(t), "late": late,
+         "closed_reason": s.closed_reason, "trade": trade(t, leg), "option": option_leg(leg), "late": late,
          "testing": s.symbol in testing_symbols()}
     if events is not None:
         d["events"] = [{"id": e.id, "event": e.event, "candle_ts": iso(e.candle_ts), "price": e.price, "note": e.note,

@@ -4,17 +4,19 @@ import { api, PerfRange } from "../api/client";
 import { BarList, LineChart } from "../components/Charts";
 import { SignalDetailDrawer } from "../components/Details";
 import { Badge, Dir, Empty, ErrorNote, PageHeader, Stat } from "../components/ui";
-import { dateTimeIST, minutes, n, signed } from "../lib/format";
+import { dateTimeIST, minutes, n, optionLabel, signed } from "../lib/format";
 import { useApi } from "../lib/hooks";
 
 export function PerformanceOverview() {
   const [noLate, setNoLate] = useState(false);
   const [rg, setRg] = useState<PerfRange>({});
+  const [view, setView] = useState<"index" | "option">("index");
   const k = [noLate, rg.date_from, rg.date_to];
   const sum = useApi(() => api.summary(undefined, noLate, rg), k, 60000);
   const eq = useApi(() => api.equity(noLate, rg), k, 60000);
   const an = useApi(() => api.analytics(noLate, rg), k, 60000);
   const t = sum.data?.trading;
+  const o = sum.data?.option;
   const s = sum.data?.signals;
   const fu = sum.data?.funnel;
   const bucket = (k: string) => (an.data?.[k] ?? []).map((r: any) => ({ label: r.bucket, value: r.net_points ?? 0, sub: `${r.trades} trades · win ${r.win_rate ?? "—"}%` }));
@@ -26,9 +28,23 @@ export function PerformanceOverview() {
           <span>to</span>
           <input type="date" aria-label="To" className="input" value={rg.date_to ?? ""} onChange={(e) => setRg({ ...rg, date_to: e.target.value || undefined })} />
           {(rg.date_from || rg.date_to) && <button className="btn !px-3 !py-1" onClick={() => setRg({})}>All time</button>}
+          <div className="flex ml-2" role="group" aria-label="R view">
+            {(["index", "option"] as const).map((v) => <button key={v} className={`btn !px-3 !py-1 ${view === v ? "!bg-raise text-ink" : ""}`} aria-pressed={view === v} onClick={() => setView(v)}>{v === "index" ? "Index R" : "Option R"}</button>)}
+          </div>
           <label className="flex items-center gap-2 ml-2"><input type="checkbox" checked={noLate} onChange={(e) => setNoLate(e.target.checked)} />Excluding late (gap-filled) signals</label>
         </div>} />
       <ErrorNote error={sum.error} />
+      {view === "option" ? (
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-5">
+        <Stat label="Option trades" value={o?.trades ?? "—"} sub={o?.trades ? `${o.live} live · ${o.modelled} modelled` : undefined} />
+        <Stat label="Win Rate" value={o?.trades ? `${o.win_rate}%` : "—"} sub={`${o?.wins ?? 0}W / ${o?.losses ?? 0}L`} />
+        <Stat label="Expectancy" value={o?.trades ? `${signed(o.expectancy_r, 3)} R` : "—"} sub={o?.trades ? `${signed(o.expectancy_points)} prem pts` : undefined} />
+        <Stat label="Net Option R" value={o?.trades ? `${signed(o.net_r, 2)} R` : "—"} />
+        <Stat label="Avg ₹ / lot" value={o?.trades ? `₹${signed(o.avg_rupees_per_lot, 0)}` : "—"} sub={o?.trades ? `net ₹${signed(o.net_rupees_per_lot, 0)}` : undefined} />
+        <Stat label="Avg capital / lot" value={o?.trades ? `₹${n(o.avg_capital_per_lot, 0)}` : "—"} sub={o?.trades ? `premium ${n(o.avg_entry_premium)}` : undefined} />
+        <Stat label="Option index" value={o?.by_option_symbol ? Object.entries(o.by_option_symbol).map(([k, v]) => `${k} ${v}`).join(" · ") : "—"} />
+      </div>
+      ) : (
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-5">
         <Stat label="Signals" value={s?.total_signals ?? "—"} sub={`${s?.call_signals ?? 0} CALL · ${s?.put_signals ?? 0} PUT`} />
         <Stat label="Win Rate" value={t?.trades ? `${t.win_rate}%` : "—"} sub={`${t?.wins ?? 0}W / ${t?.losses ?? 0}L`} />
@@ -38,10 +54,13 @@ export function PerformanceOverview() {
         <Stat label="Max Drawdown" value={t?.trades ? `${n(t.max_drawdown_points)} pts` : "—"} />
         <Stat label="Avg Holding" value={minutes(t?.avg_holding_minutes)} />
       </div>
+      )}
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="card p-4 xl:col-span-2">
-          <div className="text-xs uppercase tracking-widest text-ink-faint mb-2">Cumulative P&L (index points)</div>
-          <LineChart label="Cumulative P&L" points={(eq.data ?? []).map((p) => ({ x: dateTimeIST(p.ts), y: p.cum_points, tip: `${p.symbol} ${signed(p.pnl_points)} pts` }))} />
+          <div className="text-xs uppercase tracking-widest text-ink-faint mb-2">{view === "option" ? "Cumulative option R" : "Cumulative P&L (index points)"}</div>
+          {view === "option"
+            ? <LineChart label="Cumulative option R" points={(eq.data ?? []).map((p) => ({ x: dateTimeIST(p.ts), y: p.cum_option_r ?? 0, tip: `${p.symbol} ${signed(p.option_r, 2)} R` }))} />
+            : <LineChart label="Cumulative P&L" points={(eq.data ?? []).map((p) => ({ x: dateTimeIST(p.ts), y: p.cum_points, tip: `${p.symbol} ${signed(p.pnl_points)} pts` }))} />}
         </div>
         <div className="card p-4">
           <div className="text-xs uppercase tracking-widest text-ink-faint mb-3">Gate rejection funnel</div>
@@ -86,7 +105,7 @@ export function Trades() {
       {data && data.length === 0 ? <Empty>No trades yet</Empty> : (
         <div className="card overflow-x-auto">
           <table className="w-full">
-            <thead><tr>{["Entry", "Symbol", "Direction", "Entry px", "Exit", "Exit px", "Exit reason", "P&L pts", "P&L %", "R", "Held", "ADX 5m/15m", "ATR", "VIX", "Status", "Cfg"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+            <thead><tr>{["Entry", "Symbol", "Direction", "Entry px", "Exit", "Exit px", "Exit reason", "P&L pts", "P&L %", "R", "Option", "Prem E / SL / T", "Prem exit", "Opt ₹/lot", "Opt R", "Held", "ADX 5m/15m", "ATR", "VIX", "Status", "Cfg"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
             <tbody>
               {(data ?? []).map((t) => (
                 <tr key={t.id} className="hover:bg-raise cursor-pointer" onClick={() => setOpen(t.setup_id)}>
@@ -95,6 +114,11 @@ export function Trades() {
                   <td className="td text-xs">{t.exit_reason ?? "—"}</td>
                   <td className={`td num ${(t.pnl_points ?? 0) > 0 ? "text-good" : t.pnl_points ? "text-bad" : ""}`}>{signed(t.pnl_points)}</td>
                   <td className="td num">{signed(t.pnl_pct, 2)}</td><td className="td num">{signed(t.r_multiple, 2)}</td>
+                  <td className="td text-xs whitespace-nowrap">{optionLabel(t.option)}{t.option?.source === "MODELLED" && <span className="text-ink-faint" title="Modelled (Black-Scholes, IV from India VIX)"> · M</span>}</td>
+                  <td className="td num whitespace-nowrap">{t.option ? `${n(t.option.entry_premium)} / ${n(t.option.stop_premium)} / ${n(t.option.target_premium)}` : "—"}</td>
+                  <td className="td num">{n(t.option?.exit_premium)}</td>
+                  <td className={`td num ${(t.option?.pnl_rupees ?? 0) > 0 ? "text-good" : t.option?.pnl_rupees ? "text-bad" : ""}`}>{signed(t.option?.pnl_rupees, 0)}</td>
+                  <td className={`td num ${(t.option?.option_r ?? 0) > 0 ? "text-good" : t.option?.option_r ? "text-bad" : ""}`}>{signed(t.option?.option_r, 2)}</td>
                   <td className="td num">{minutes(t.holding_minutes)}</td><td className="td num">{n(t.adx5_entry)} / {n(t.adx15_entry)}</td>
                   <td className="td text-xs">{t.atr_status ?? "—"}</td><td className="td num">{n(t.vix_entry, 2)}</td>
                   <td className="td"><Badge s={t.status} /></td><td className="td text-xs text-ink-faint">v{t.config_version}</td>
