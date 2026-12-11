@@ -5,11 +5,11 @@ import { BarList, LineChart } from "../components/Charts";
 import { SignalDetailDrawer } from "../components/Details";
 import { Badge, Dir, Empty, ErrorNote, PageHeader, Stat } from "../components/ui";
 import { dateTimeIST, minutes, n, optionLabel, signed } from "../lib/format";
-import { useApi } from "../lib/hooks";
+import { urlFilters, useApi } from "../lib/hooks";
 
 export function PerformanceOverview() {
   const [noLate, setNoLate] = useState(false);
-  const [rg, setRg] = useState<PerfRange>({});
+  const [rg, setRg] = useState<PerfRange>(() => urlFilters(["date_from", "date_to"]));
   const [view, setView] = useState<"index" | "option">("index");
   const k = [noLate, rg.date_from, rg.date_to];
   const sum = useApi(() => api.summary(undefined, noLate, rg), k, 60000);
@@ -94,7 +94,7 @@ export function PerformanceOverview() {
 
 export function Trades() {
   const symbols = useSymbols();
-  const [sym, setSym] = useState("");
+  const [sym, setSym] = useState(() => urlFilters(["symbol"]).symbol ?? "");
   const { data, error } = useApi(() => api.trades({ symbol: sym || undefined }), [sym], 60000);
   const [open, setOpen] = useState<number | null>(null);
   return (

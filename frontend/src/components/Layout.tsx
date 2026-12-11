@@ -1,48 +1,10 @@
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { api, Health } from "../api/client";
 import { relative, timeIST } from "../lib/format";
 import { useSignalChime } from "../lib/chime";
 import { useRole } from "../lib/role";
 import { useApi, useRefresh } from "../lib/hooks";
-
-const NAV: { title: string; items: { to: string; label: string }[] }[] = [
-  { title: "", items: [{ to: "/", label: "Dashboard" }] },
-  { title: "Signals", items: [{ to: "/signals/live", label: "Live Signals" }, { to: "/signals/history", label: "Signal History" }] },
-  { title: "Scans", items: [{ to: "/scans", label: "Scan History" }, { to: "/gaps", label: "Scan Gaps" }] },
-  { title: "Performance", items: [{ to: "/performance", label: "Overview" }, { to: "/performance/trades", label: "Trades" }, { to: "/performance/analytics", label: "Analytics" }] },
-  { title: "Account", items: [{ to: "/account", label: "My Trades" }] },  // admin only (#24)
-  { title: "Strategy", items: [{ to: "/strategy", label: "ADX Configuration" }] },
-  { title: "Market Data", items: [{ to: "/data-health", label: "Data Health" }] },
-  { title: "System", items: [{ to: "/settings", label: "Settings" }] },
-];
-
-function Sidebar() {
-  const admin = useRole() === "admin";
-  return (
-    <aside className="hidden md:flex w-56 shrink-0 flex-col border-r border-line bg-panel">
-      <div className="px-5 h-14 flex items-center border-b border-line">
-        <span className="text-lg font-extrabold tracking-wider text-white">OSCOUT</span>
-        <span className="ml-2 text-xs text-ink-faint uppercase tracking-widest">ADX</span>
-      </div>
-      <nav className="flex-1 overflow-y-auto py-3">
-        {NAV.filter((g) => admin || g.title !== "Account").map((g) => (
-          <div key={g.title || "root"} className="mb-3">
-            {g.title && <div className="px-5 pb-1 text-xs uppercase tracking-widest text-ink-faint">{g.title}</div>}
-            {g.items.map((i) => (
-              <NavLink key={i.to} to={i.to} end
-                className={({ isActive }) =>
-                  `block px-5 py-1.5 text-sm border-l-2 ${isActive ? "border-accent text-ink bg-raise" : "border-transparent text-ink-soft hover:text-ink hover:bg-raise/60"}`}>
-                {i.label}
-              </NavLink>
-            ))}
-          </div>
-        ))}
-      </nav>
-      <div className="px-5 py-3 border-t border-line text-xs text-ink-faint">One strategy · ADX only</div>
-    </aside>
-  );
-}
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -55,7 +17,18 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-export function Header({ health, reload }: { health: Health | null; reload: () => void }) {
+/** No sidebar (#16): the brand goes home to the chat; on other pages it says so. */
+function HomeLink() {
+  const home = useLocation().pathname === "/";
+  return (
+    <Link to="/" className="flex items-center gap-2" title="Chat home: chips and / commands reach every page">
+      <span className="text-lg font-extrabold tracking-wider text-white">OSCOUT</span>
+      {!home && <span className="text-xs text-accent">← Chat</span>}
+    </Link>
+  );
+}
+
+export function Header({ health, reload, left }: { health: Health | null; reload: () => void; left?: React.ReactNode }) {
   const { autoRefresh, setAutoRefresh, bump } = useRefresh();
   const [scanning, setScanning] = useState(false);
   const signals = useApi(api.activeSignals, [], 15000, true);  // chime polls even with Auto Refresh off
@@ -95,6 +68,7 @@ export function Header({ health, reload }: { health: Health | null; reload: () =
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-2.5 min-h-14">
+        {left}
         <div className="flex items-center gap-2 text-sm">
           <span className={`h-2 w-2 rounded-full ${health?.connected ? "bg-good" : "bg-bad"}`} />
           <span className={health?.connected ? "text-ink" : "text-bad"}>{health ? (health.connected ? "Connected" : "Disconnected") : "…"}</span>
@@ -143,15 +117,19 @@ export function Header({ health, reload }: { health: Health | null; reload: () =
 
 export default function Layout() {
   const { data, reload } = useApi(api.health, [], 15000);
+  const chat = useLocation().pathname === "/";  // #16: the chat screen manages its own scroll (feed) and pinned composer
   return (
     <div className="flex h-full">
-      <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col">
-        <Header health={data} reload={reload} />
-        <main className="flex-1 overflow-y-auto px-5 py-5 md:px-7">
-          <Outlet context={{ health: data }} />
-          <footer className="mt-8 text-xs text-ink-faint">Educational tool, not investment advice.</footer>
-        </main>
+        <Header health={data} reload={reload} left={<HomeLink />} />
+        {chat ? (
+          <main className="flex-1 min-h-0"><Outlet context={{ health: data }} /></main>
+        ) : (
+          <main className="flex-1 overflow-y-auto px-5 py-5 md:px-7">
+            <Outlet context={{ health: data }} />
+            <footer className="mt-8 text-xs text-ink-faint">Educational tool, not investment advice.</footer>
+          </main>
+        )}
       </div>
     </div>
   );

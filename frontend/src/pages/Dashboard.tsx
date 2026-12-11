@@ -6,7 +6,7 @@ import { ChainPanel } from "../components/OptionChain";
 import { ScanDetailDrawer, SignalDetailDrawer } from "../components/Details";
 import { Badge, Dir, ErrorNote } from "../components/ui";
 import { n, signed, timeIST } from "../lib/format";
-import { useApi } from "../lib/hooks";
+import { urlFilters, useApi } from "../lib/hooks";
 import { useSymbols } from "../lib/symbols";
 
 type Step = { k: string; s: string; v: string };
@@ -214,7 +214,7 @@ const PICK_KEY = "oscout.dashboardSymbol";
 
 /** The one index shown on the dashboard, remembered in this browser; NIFTY by default (or if it's no longer listed). */
 function useSelected(all: string[]): [string, (sym: string) => void] {
-  const [picked, setPicked] = useState<string | null>(() => { try { return localStorage.getItem(PICK_KEY); } catch { return null; } });
+  const [picked, setPicked] = useState<string | null>(() => { const u = urlFilters(["symbol"]).symbol; if (u) return u; try { return localStorage.getItem(PICK_KEY); } catch { return null; } });
   const selected = picked && all.includes(picked) ? picked : all.includes("NIFTY") ? "NIFTY" : all[0];
   const select = (sym: string) => { setPicked(sym); try { localStorage.setItem(PICK_KEY, sym); } catch { /* private mode */ } };
   return [selected, select];

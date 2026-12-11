@@ -5,7 +5,7 @@ import { SignalDetailDrawer } from "../components/Details";
 import { SignalCard } from "../components/SignalCard";
 import { Badge, Dir, Empty, ErrorNote, Field, PageHeader } from "../components/ui";
 import { dateTimeIST, n, optionLabel, signed } from "../lib/format";
-import { useApi } from "../lib/hooks";
+import { urlFilters, useApi } from "../lib/hooks";
 
 export function LiveSignals() {
   const { data, error } = useApi(api.activeSignals, [], 15000);
@@ -37,7 +37,7 @@ export function LiveSignals() {
 
 export function SignalHistory() {
   const symbols = useSymbols();
-  const [f, setF] = useState<Record<string, string>>({});
+  const [f, setF] = useState<Record<string, string>>(() => urlFilters(["date_from", "date_to", "symbol"]));
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const { data, error, loading } = useApi(() => api.signalHistory({ ...f, limit: 300 }), [JSON.stringify(f)]);
   const [open, setOpen] = useState<number | null>(null);
@@ -45,9 +45,9 @@ export function SignalHistory() {
     <div>
       <PageHeader title="Signal History" sub="Every setup from breakout to exit — qualified or rejected" />
       <div className="card p-3 mb-4 flex flex-wrap gap-3 items-end">
-        <Field label="From"><input type="date" className="input" onChange={set("date_from")} /></Field>
-        <Field label="To"><input type="date" className="input" onChange={set("date_to")} /></Field>
-        <Field label="Symbol"><select className="input" onChange={set("symbol")}><option value="">All</option>{symbols.map((x) => <option key={x.symbol}>{x.symbol}</option>)}</select></Field>
+        <Field label="From"><input type="date" className="input" defaultValue={f.date_from} onChange={set("date_from")} /></Field>
+        <Field label="To"><input type="date" className="input" defaultValue={f.date_to} onChange={set("date_to")} /></Field>
+        <Field label="Symbol"><select className="input" defaultValue={f.symbol} onChange={set("symbol")}><option value="">All</option>{symbols.map((x) => <option key={x.symbol}>{x.symbol}</option>)}</select></Field>
         <Field label="Direction"><select className="input" onChange={set("direction")}><option value="">All</option><option>CALL</option><option>PUT</option></select></Field>
         <Field label="Result"><select className="input" onChange={set("outcome")}><option value="">All</option><option value="qualified">Qualified</option><option value="rejected">Rejected / expired</option></select></Field>
         <Field label="Status"><select className="input" onChange={set("status")}><option value="">All</option><option value="active">Active</option><option value="closed">Closed</option></select></Field>

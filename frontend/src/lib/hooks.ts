@@ -45,3 +45,9 @@ export const RefreshContext = createContext<{ autoRefresh: boolean; setAutoRefre
   bump: () => {},
 });
 export const useRefresh = () => useContext(RefreshContext);
+
+/** Filters passed in the URL by the chat's "open full ↗" link (#16); read once at mount, works without a router. */
+export function urlFilters(keys: string[]): Record<string, string> {
+  const q = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  return Object.fromEntries(keys.flatMap((k) => (q.get(k) ? [[k, q.get(k)!]] : [])));
+}

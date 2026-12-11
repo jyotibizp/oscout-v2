@@ -1,6 +1,6 @@
 # #16 Chat-native UI (replaces nav menus)
 
-Status: Groomed (15 Oct 2026) · Index: [BACKLOG.md](../../../BACKLOG.md) · Mockup: [16-chat-ui-mock.html](16-chat-ui-mock.html)
+Status: Built (11 Dec 2026), deploy pending · Index: [BACKLOG.md](../../../BACKLOG.md) · Mockup: [16-chat-ui-mock.html](16-chat-ui-mock.html)
 
 **Why:** 10 pages behind a sidebar; in a live market I want one screen where I ask and the answer appears, not menus to hunt through.
 
@@ -42,5 +42,11 @@ Status: Groomed (15 Oct 2026) · Index: [BACKLOG.md](../../../BACKLOG.md) · Moc
 - Each answer matches its page's data; ↗ opens the page with same filters.
 - Works at phone width (strip scrolls sideways, chips wrap).
 - vitest: router maps sample asks to intents; chips per state; existing tests green.
+
+**Built (11 Dec 2026)**
+- Home `/` = chat; old dashboard at `/dashboard`; unknown routes → `/`.
+- Live strip shows every index; BANKNIFTY (Testing) greyed.
+- Code: `frontend/src/chat/router.ts` (router, chips, system posts), `chat/Answer.tsx`, `pages/Chat.tsx`.
+- History / scans / performance / dashboard pages read `?symbol&date_from&date_to` from the ↗ link.
 
 **Estimate:** 2 stories, ~2 days (shell + router + chips; inline answer wrappers).

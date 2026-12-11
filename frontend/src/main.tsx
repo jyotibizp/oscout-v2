@@ -1,10 +1,11 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import "./index.css";
 import { RefreshContext } from "./lib/hooks";
 import Account from "./pages/Account";
+import Chat from "./pages/Chat";
 import Dashboard from "./pages/Dashboard";
 import { Analytics, PerformanceOverview, Trades } from "./pages/Performance";
 import Gaps from "./pages/Gaps";
@@ -20,7 +21,8 @@ export function App() {
     <RefreshContext.Provider value={{ autoRefresh, setAutoRefresh, tick, bump: () => setTick((t) => t + 1) }}>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<Chat />} />
+          <Route path="dashboard" element={<Dashboard />} />
           <Route path="signals/live" element={<LiveSignals />} />
           <Route path="signals/history" element={<SignalHistory />} />
           <Route path="scans" element={<ScanHistory />} />
@@ -32,7 +34,7 @@ export function App() {
           <Route path="strategy" element={<Strategy />} />
           <Route path="data-health" element={<DataHealth />} />
           <Route path="settings" element={<Settings />} />
-          <Route path="*" element={<Dashboard />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </RefreshContext.Provider>
