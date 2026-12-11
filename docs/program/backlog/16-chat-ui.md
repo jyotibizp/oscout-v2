@@ -1,6 +1,6 @@
 # #16 Chat-native UI (replaces nav menus)
 
-Status: Built (11 Dec 2026), deploy pending · Index: [BACKLOG.md](../../../BACKLOG.md) · Mockup: [16-chat-ui-mock.html](16-chat-ui-mock.html)
+Status: Live (11 Dec 2026, 85bca43) · Index: [BACKLOG.md](../../../BACKLOG.md) · Mockup: [16-chat-ui-mock.html](16-chat-ui-mock.html)
 
 **Why:** 10 pages behind a sidebar; in a live market I want one screen where I ask and the answer appears, not menus to hunt through.
 
