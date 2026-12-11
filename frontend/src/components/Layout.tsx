@@ -17,13 +17,22 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-/** No sidebar (#16): the brand goes home to the chat; on other pages it says so. */
+/** No sidebar (#16): the brand goes home to the chat. */
 function HomeLink() {
-  const home = useLocation().pathname === "/";
   return (
-    <Link to="/" className="flex items-center gap-2" title="Chat home: chips and / commands reach every page">
-      <span className="text-lg font-extrabold tracking-wider text-white">OSCOUT</span>
-      {!home && <span className="text-xs text-accent">← Chat</span>}
+    <Link to="/" title="Chat home" className="text-lg font-extrabold tracking-wider text-white">OSCOUT</Link>
+  );
+}
+
+/** Round chat icon, bottom right, on every page except the chat itself. */
+function ChatFab() {
+  return (
+    <Link to="/" aria-label="Back to chat" title="Back to chat"
+      className="fixed bottom-5 right-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-accent-strong text-white shadow-lg hover:bg-accent-deep">
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z" />
+        <circle cx="8.5" cy="9.5" r="1" fill="currentColor" stroke="none" /><circle cx="12" cy="9.5" r="1" fill="currentColor" stroke="none" /><circle cx="15.5" cy="9.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
     </Link>
   );
 }
@@ -128,6 +137,7 @@ export default function Layout() {
           <main className="flex-1 overflow-y-auto px-5 py-5 md:px-7">
             <Outlet context={{ health: data }} />
             <footer className="mt-8 text-xs text-ink-faint">Educational tool, not investment advice.</footer>
+            <ChatFab />
           </main>
         )}
       </div>
