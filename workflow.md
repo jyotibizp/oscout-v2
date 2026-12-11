@@ -604,6 +604,8 @@ The interface should feel like a professional market terminal.
 
 # 19. LEFT SIDEBAR
 
+> Superseded by #16 (11 Dec 2026): no sidebar; chat home with chips and `/` commands reaches every page.
+
 Create a persistent left navigation sidebar.
 
 Menu:

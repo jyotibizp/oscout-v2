@@ -4,13 +4,13 @@ import { api } from "../api/client";
 import { ScanDetailDrawer } from "../components/Details";
 import { Badge, Dir, ErrorNote, Field, PageHeader } from "../components/ui";
 import { dateTimeIST, n } from "../lib/format";
-import { useApi } from "../lib/hooks";
+import { urlFilters, useApi } from "../lib/hooks";
 
 const PAGE = 100;
 
 export default function ScanHistory() {
   const symbols = useSymbols();
-  const [f, setF] = useState<Record<string, string>>({});
+  const [f, setF] = useState<Record<string, string>>(() => urlFilters(["date_from", "date_to", "symbol"]));
   const [page, setPage] = useState(0);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { setPage(0); setF({ ...f, [k]: e.target.value }); };
   const { data, error, loading } = useApi(() => api.scanHistory({ ...f, limit: PAGE, offset: page * PAGE }), [JSON.stringify(f), page], 30000);
@@ -20,9 +20,9 @@ export default function ScanHistory() {
     <div>
       <PageHeader title="Scan History" sub="Every evaluation of every symbol — click a row to see exactly why" />
       <div className="card p-3 mb-4 flex flex-wrap gap-3 items-end">
-        <Field label="From"><input type="date" className="input" onChange={set("date_from")} /></Field>
-        <Field label="To"><input type="date" className="input" onChange={set("date_to")} /></Field>
-        <Field label="Symbol"><select className="input" onChange={set("symbol")}><option value="">All</option>{symbols.map((x) => <option key={x.symbol}>{x.symbol}</option>)}</select></Field>
+        <Field label="From"><input type="date" className="input" defaultValue={f.date_from} onChange={set("date_from")} /></Field>
+        <Field label="To"><input type="date" className="input" defaultValue={f.date_to} onChange={set("date_to")} /></Field>
+        <Field label="Symbol"><select className="input" defaultValue={f.symbol} onChange={set("symbol")}><option value="">All</option>{symbols.map((x) => <option key={x.symbol}>{x.symbol}</option>)}</select></Field>
         <Field label="Direction"><select className="input" onChange={set("direction")}><option value="">All</option><option>CALL</option><option>PUT</option></select></Field>
         <Field label="Final"><select className="input" onChange={set("final")}><option value="">All</option><option value="SIGNAL">Signal</option><option value="NO_SIGNAL">No signal</option></select></Field>
         <Field label="State"><select className="input" onChange={set("state")}><option value="">All</option>

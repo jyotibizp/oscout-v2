@@ -11,3 +11,4 @@ body { @apply bg-canvas text-ink font-sans antialiased; }
 .input { @apply bg-raise border border-line rounded-lg px-2 py-1 text-sm text-ink focus:outline-none focus:border-accent; }
 .th { @apply text-left text-xs uppercase tracking-wider text-ink-soft font-semibold px-3 py-2 border-b border-line whitespace-nowrap; }
 .td { @apply px-3 py-2 border-b border-line/60 text-sm whitespace-nowrap; }
+.chip { @apply inline-flex items-center rounded-full border border-accent/50 px-3 py-1 text-xs font-medium text-accent hover:bg-raise transition-colors; }
